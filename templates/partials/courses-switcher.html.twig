@@ -1,0 +1,154 @@
+{% import "partials/macros.html.twig" as helpers %}
+
+{% set source = data_page|default(page) %}
+{% set layout = layout|default('grid') %}
+{% set default_code = source.header.default_country|default('cg') %}
+{% set countries = source.header.countries %}
+
+<div data-country-switcher>
+    {% if countries %}
+        <div class="grid-x grid-margin-x align-center mb-2">
+            <div class="cell shrink">
+                <div class="button-group" role="group" aria-label="Country selector">
+                    {% for code, country in countries %}
+                        {% set is_active = (code == default_code) %}
+                        <button
+                            type="button"
+                            class="button {% if not is_active %}secondary hollow{% endif %}"
+                            data-country-tab="{{ code }}"
+                            aria-pressed="{{ is_active ? 'true' : 'false' }}"
+                        >
+                            {{ country.label|raw }}
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        {% for code, country in countries %}
+            {% set is_active = (code == default_code) %}
+            <div
+                class="grid-x grid-margin-x {% if layout == 'grid' %}align-center items-slider{% endif %}"
+                data-country-panel="{{ code }}"
+                {% if not is_active %}style="display: none;"{% endif %}
+            >
+                {% if layout == 'slider' %}
+                    <div class="cell large-12 list">
+                        <div class="swiper items-slider" data-country-swiper="{{ code }}">
+                            <div class="swiper-wrapper">
+                                {% for item in country.items %}
+                                    {% set image = item.image|default("theme://images/dummy.png") %}
+                                    {% set base_id = item.id|default(helpers.pageLinkName(item.text)) %}
+                                    {% set modal_id = code ~ '-' ~ base_id %}
+
+                                    <div class="swiper-slide item">
+                                        <div class="image">{{ source.media[image].cropZoom(500,500).html("image for " ~ item.text, "image for " ~ item.text)|raw }}</div>
+                                        <div class="text">
+                                            <div class="title">{{ item.text|raw }}</div>
+                                            <div class="duration">{{ 'THEME_CCL.DURATION'|t }}: {{ item.duration|raw }}</div>
+                                            <div class="price">{{ 'THEME_CCL.FEES'|t }}: {{ item.price|raw }}</div>
+                                            <button class="button" data-open="{{ modal_id }}">{{ 'THEME_CCL.READ_MORE'|t }}</button>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <div class="swiper-pagination"></div>
+                        </div>
+                    </div>
+                {% else %}
+                    {% for item in country.items %}
+                        {% set image = item.image|default("theme://images/dummy.png") %}
+                        {% set base_id = item.id|default(helpers.pageLinkName(item.text)) %}
+                        {% set modal_id = code ~ '-' ~ base_id %}
+
+                        <div class="cell item medium-4 mt-3">
+                            <div class="image">{{ source.media[image].cropZoom(500,500).html("image for " ~ item.text, "image for " ~ item.text)|raw }}</div>
+                            <div class="text">
+                                <div class="title">{{ item.text|raw }}</div>
+                                <div class="duration">{{ 'THEME_CCL.DURATION'|t }}: {{ item.duration|raw }}</div>
+                                <div class="price">{{ 'THEME_CCL.FEES'|t }}: {{ item.price|raw }}</div>
+                                <button class="button" data-open="{{ modal_id }}">{{ 'THEME_CCL.READ_MORE'|t }}</button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% for item in country.items %}
+                    {% set base_id = item.id|default(helpers.pageLinkName(item.text)) %}
+                    {% set modal_id = code ~ '-' ~ base_id %}
+                    <div class="reveal large items-reveal" id="{{ modal_id }}" data-reveal>
+                        <div>
+                            {% include "partials/box.html.twig" with {title: item.text, content: item.content, title_classes: source.header.color|default("bg-secondary")} %}
+                        </div>
+                        <button class="close-button" data-close aria-label="Close modal" type="button">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-center">No courses configured.</p>
+    {% endif %}
+</div>
+
+<script>
+(function () {
+    const switcher = document.querySelector('[data-country-switcher]');
+    if (!switcher) return;
+
+    const tabs = switcher.querySelectorAll('[data-country-tab]');
+    const panels = switcher.querySelectorAll('[data-country-panel]');
+    const swipers = {};
+
+    function initSwiperFor(code) {
+        if (typeof Swiper === 'undefined' || swipers[code]) return;
+        const el = switcher.querySelector('[data-country-swiper="' + code + '"]');
+        if (!el) return;
+        const paginationEl = el.querySelector('.swiper-pagination');
+        swipers[code] = new Swiper(el, {
+            slidesPerView: 1,
+            spaceBetween: 20,
+            pagination: paginationEl ? { el: paginationEl, clickable: true } : false,
+            breakpoints: {
+                640: { slidesPerView: 2 },
+                1024: { slidesPerView: 3 }
+            }
+        });
+    }
+
+    initSwiperFor('{{ default_code }}');
+
+    tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            const target = tab.getAttribute('data-country-tab');
+
+            tabs.forEach(function (t) {
+                const active = t === tab;
+                t.setAttribute('aria-pressed', active ? 'true' : 'false');
+                t.classList.toggle('secondary', !active);
+                t.classList.toggle('hollow', !active);
+            });
+
+            panels.forEach(function (panel) {
+                const match = panel.getAttribute('data-country-panel') === target;
+                panel.style.display = match ? '' : 'none';
+            });
+
+            initSwiperFor(target);
+            if (swipers[target]) {
+                swipers[target].update();
+            }
+
+            if (window.jQuery && window.Foundation && Foundation.Reveal) {
+                window.jQuery(switcher).find('[data-reveal]').each(function () {
+                    const $modal = window.jQuery(this);
+                    if (!$modal.data('zf-reveal')) {
+                        new Foundation.Reveal($modal);
+                    }
+                });
+            }
+        });
+    });
+})();
+</script>
