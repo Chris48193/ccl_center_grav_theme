@@ -1,0 +1,38 @@
+{% extends 'modular/base.html.twig' %}
+
+{% block module_content %}
+<div class="">
+    <div class="table-scroll">
+        <table class="ecl-table">
+            <thead>
+                <tr>
+                    <th rowspan="2">Niveau</th>
+                    <th colspan="2">Candidats CCL-Center</th>
+                    <th colspan="2">Candidats Externes</th>
+                </tr>
+                <tr>
+                    <th>Prix par module</th>
+                    <th>Examen Complet</th>
+                    <th>Prix par module</th>
+                    <th>Examen Complet</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in page.header.fees_table %}
+                <tr>
+                    <td class="text-bold">{{ row.level }}</td>
+                    <td>{{ row.ccl_module }}</td>
+                    <td>{{ row.ccl_full }}</td>
+                    <td>{{ row.ext_module }}</td>
+                    <td>{{ row.ext_full }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page.header.footer_note %}
+        <p class="table-footer-note mt-1 text-center"><em>{{ page.header.footer_note }}</em></p>
+    {% endif %}
+</div>
+{% endblock %}
